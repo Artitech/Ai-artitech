@@ -6,64 +6,53 @@ const chatHistory = document.getElementById("chatHistory");
 
 let chats = [];
 
-/* ================================
-   SIDEBAR TOGGLE
-================================= */
 function toggleSidebar() {
   sidebar.classList.toggle("active");
 }
 
-/* ================================
-   NEW CHAT
-================================= */
-function newChat() {
-  chatBox.innerHTML = "";
+async function newChat() {
+  chatBox.replaceChildren();
+  try {
+    await fetch("/chat/reset", { method: "POST" });
+  } catch {
+    // A new local view is still useful if the reset request is unavailable.
+  }
 }
 
-/* ================================
-   ENTER KEY SEND
-================================= */
-userInput.addEventListener("keypress", function (e) {
-  if (e.key === "Enter") {
+userInput.addEventListener("keypress", function (event) {
+  if (event.key === "Enter") {
+    event.preventDefault();
     sendMessage();
   }
 });
 
-/* ================================
-   SEND MESSAGE
-================================= */
 async function sendMessage() {
   const message = userInput.value.trim();
   if (!message) return;
 
   addMessage(message, "user");
   userInput.value = "";
-
   showTyping();
 
   try {
     const response = await fetch("/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message })
+      body: JSON.stringify({ message }),
     });
-
-    const data = await response.json();
-
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to get a response.");
+    }
     removeTyping();
     typeMessage(data.reply);
-
     saveChat(message);
-
   } catch (error) {
     removeTyping();
-    addMessage("Error connecting to server.", "bot");
+    addMessage(error.message || "Error connecting to server.", "bot");
   }
 }
 
-/* ================================
-   SAVE CHAT TITLE
-================================= */
 function saveChat(firstMessage) {
   if (chats.length === 0 || chats[chats.length - 1] !== firstMessage) {
     chats.push(firstMessage);
@@ -71,95 +60,63 @@ function saveChat(firstMessage) {
   }
 }
 
-/* ================================
-   RENDER CHAT HISTORY
-================================= */
 function renderChatHistory() {
-  chatHistory.innerHTML = "";
-
+  chatHistory.replaceChildren();
   chats.forEach((chat) => {
-    const div = document.createElement("div");
-    div.classList.add("chat-item");
-    div.textContent = chat.substring(0, 30);
-    chatHistory.appendChild(div);
+    const item = document.createElement("div");
+    item.classList.add("chat-item");
+    item.textContent = chat.substring(0, 30);
+    chatHistory.appendChild(item);
   });
 }
 
-/* ================================
-   SEARCH FUNCTION
-================================= */
 searchInput.addEventListener("input", function () {
   const searchTerm = searchInput.value.toLowerCase();
-  const items = document.querySelectorAll(".chat-item");
-
-  items.forEach(item => {
-    if (item.textContent.toLowerCase().includes(searchTerm)) {
-      item.style.display = "block";
-    } else {
-      item.style.display = "none";
-    }
+  document.querySelectorAll(".chat-item").forEach((item) => {
+    item.hidden = !item.textContent.toLowerCase().includes(searchTerm);
   });
 });
 
-/* ================================
-   ADD MESSAGE
-================================= */
 function addMessage(text, sender) {
-  const div = document.createElement("div");
-  div.classList.add("message", sender);
-  div.innerHTML = formatText(text);
-  chatBox.appendChild(div);
+  const message = document.createElement("div");
+  message.classList.add("message", sender);
+  message.textContent = String(text);
+  chatBox.appendChild(message);
   scrollBottom();
 }
 
 function typeMessage(text) {
-  const div = document.createElement("div");
-  div.classList.add("message", "bot");
-  chatBox.appendChild(div);
-
-  let i = 0;
+  const message = document.createElement("div");
+  message.classList.add("message", "bot");
+  chatBox.appendChild(message);
+  const safeText = String(text);
+  let index = 0;
   const speed = 15;
 
   function typing() {
-    if (i < text.length) {
-      div.innerHTML = formatText(text.substring(0, i + 1));
-      i++;
+    if (index < safeText.length) {
+      message.textContent = safeText.substring(0, index + 1);
+      index += 1;
       scrollBottom();
       setTimeout(typing, speed);
     }
   }
-
   typing();
 }
 
 function showTyping() {
-  const div = document.createElement("div");
-  div.classList.add("message", "bot");
-  div.id = "typing";
-  div.innerHTML = "Artitech is typing...";
-  chatBox.appendChild(div);
+  const message = document.createElement("div");
+  message.classList.add("message", "bot");
+  message.id = "typing";
+  message.textContent = "Artitech is typing...";
+  chatBox.appendChild(message);
   scrollBottom();
 }
 
 function removeTyping() {
-  const typing = document.getElementById("typing");
-  if (typing) typing.remove();
+  document.getElementById("typing")?.remove();
 }
 
 function scrollBottom() {
   chatBox.scrollTop = chatBox.scrollHeight;
-}
-
-/* ================================
-   FORMATTER
-================================= */
-function formatText(text) {
-  return text
-    .replace(/\n\n+/g, "</p><p>")
-    .replace(/\n/g, "<br>")
-    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-    .replace(/^### (.*$)/gim, "<h3>$1</h3>")
-    .replace(/^## (.*$)/gim, "<h2>$1</h2>")
-    .replace(/^# (.*$)/gim, "<h1>$1</h1>")
-    .replace(/^\d+\.\s/gm, "• ");
 }
