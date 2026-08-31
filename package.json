@@ -2,11 +2,9 @@
   "name": "ai-chatbot",
   "version": "1.0.0",
   "type": "module",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "description": "Artitech AI assistant prototype and migration foundation",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "test": "NODE_ENV=test node --test" },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -15,7 +13,5 @@
     "dotenv": "^17.2.4",
     "express": "^5.2.1",
     "openai": "^6.21.0"
-
-
   }
 }
