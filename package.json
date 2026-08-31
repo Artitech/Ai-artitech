@@ -2,9 +2,15 @@
   "name": "ai-chatbot",
   "version": "1.0.0",
   "type": "module",
-  "description": "Artitech AI assistant prototype and migration foundation",
+  "description": "Artitech AI workspace prototype",
   "main": "server.js",
-  "scripts": { "start": "node server.js", "test": "NODE_ENV=test node --test" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "vite --host 0.0.0.0",
+    "dev:api": "node server.js",
+    "build": "vite build",
+    "test": "NODE_ENV=test node --test"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -12,6 +18,14 @@
     "cors": "^2.8.6",
     "dotenv": "^17.2.4",
     "express": "^5.2.1",
-    "openai": "^6.21.0"
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.10",
+    "@types/react-dom": "^19.1.7",
+    "@vitejs/plugin-react": "^5.0.2",
+    "typescript": "^5.9.2",
+    "vite": "^7.1.3"
   }
 }
